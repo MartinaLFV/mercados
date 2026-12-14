@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mercados y Noticias · 4 monitores</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1626; font-family: "Segoe UI", system-ui, sans-serif; color: #fff; }
+  #muro { position: fixed; inset: 0; display: grid; gap: 0; }
+  #muro.d2x2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  #muro.d4x1 { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  #muro.d1x4 { grid-template-columns: 1fr; grid-template-rows: repeat(4, 1fr); }
+  .celda { position: relative; overflow: hidden; background: #0b1626; }
+  .celda iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .rotulo { position: absolute; left: 12px; bottom: 10px; z-index: 2; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+            background: rgba(11,22,38,.75); color: #8ce1d7; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  body:hover .rotulo { opacity: 1; }
+  #botones { position: fixed; right: 14px; bottom: 14px; z-index: 5; display: flex; gap: 10px; transition: opacity .4s; }
+  #botones button { padding: 10px 16px; border: 0; border-radius: 10px; cursor: pointer; font: 600 14px "Segoe UI", system-ui, sans-serif;
+        background: #8ce1d7; color: #002733; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  #botones button.sec { background: #101e37; color: #8ce1d7; box-shadow: inset 0 0 0 1px rgba(140,225,215,.5), 0 4px 14px rgba(0,0,0,.4); }
+  /* en pantalla completa los botones se esconden; reaparecen unos segundos al mover el mouse */
+  body.full #botones { opacity: 0; pointer-events: none; }
+  body.full.mouse #botones { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+<div id="muro"></div>
+<div id="botones"><button id="play" type="button">▶ Play</button><button id="pc" class="sec" type="button">Pantalla completa</button></div>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN (lo único que hay que tocar)
+   ===================================================================== */
+
+/* Cómo están los monitores: '2x2' (cuadrado), '4x1' (en fila) o '1x4' (en columna) */
+const DISPOSICION = '2x2';
+
+/* Bolsas: 'tradingview' (recomendado, se puede insertar) o 'investing' (lo más probable es que Investing lo bloquee) */
+const FUENTE_BOLSA = 'tradingview';
+
+/* Videos en vivo de YouTube: el código es lo que va después de "watch?v=" en el link.
+   Si el canal corta y reinicia la transmisión, el código cambia: hay que copiar el nuevo. */
+const VIDEO_CNN     = 'Qr61waJ6AZg';
+const VIDEO_INFOBAE = '0j5j2iIyVjY';
+
+/* Qué mostrar de cada bolsa (TradingView). Se pueden agregar o sacar símbolos. */
+const BOLSA_EEUU = [
+  { titulo: 'Índices', simbolos: [
+      ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['AMEX:IWM', 'Russell 2000 (ETF)'] ] },
+  { titulo: 'Acciones', simbolos: [
+      ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'] ] }
+];
+/* Argentina: los widgets gratis de TradingView NO traen datos de BYMA (Merval y acciones en pesos).
+   Por eso se muestran los ADRs argentinos que cotizan en Nueva York y el ETF ARGT, que sigue a la bolsa argentina. */
+const BOLSA_ARGENTINA = [
+  { titulo: 'ADRs argentinos', simbolos: [
+      ['NYSE:YPF', 'YPF'], ['NASDAQ:GGAL', 'Grupo Galicia'], ['NYSE:PAM', 'Pampa Energía'], ['NYSE:BMA', 'Banco Macro'],
+      ['NYSE:BBAR', 'BBVA Argentina'], ['NYSE:SUPV', 'Supervielle'], ['NYSE:TGS', 'TGS'], ['NYSE:CEPU', 'Central Puerto'],
+      ['NYSE:VIST', 'Vista Energy'], ['NYSE:LOMA', 'Loma Negra'], ['NYSE:TEO', 'Telecom'], ['NYSE:EDN', 'Edenor'] ] },
+  { titulo: 'Bolsa argentina (ETF)', simbolos: [
+      ['AMEX:ARGT', 'Global X MSCI Argentina'] ] },
+  { titulo: 'Empresas argentinas', simbolos: [
+      ['NASDAQ:MELI', 'Mercado Libre'], ['NYSE:GLOB', 'Globant'], ['NASDAQ:DESP', 'Despegar'] ] }
+];
+
+/* Cada cuántos segundos pasan solos los grupos de cada bolsa (Índices → Acciones → …). 0 = no rotan. */
+const ROTACION_SEG = 25;
+
+/* Cada cuántos minutos se recarga cada pantalla (0 = nunca). Los videos en vivo no necesitan recarga. */
+const RECARGA_BOLSA_MIN = 30;
+
+/* =====================================================================
+   A partir de acá no hace falta tocar nada
+   ===================================================================== */
+
+/* Pantallas de bolsa con la estética de los tableros TecBA (sutil): fondo navy, encabezado con logo, panel de vidrio.
+   Arriba: un panel por grupo que va rotando solo (fundido). Abajo: cinta de cotizaciones, como la de «Destacados». */
+const LOGO_TECBA = 'https://raw.githubusercontent.com/Martuu076/logos/main/TECBA.png';
+function widgetTradingView(grupos, titulo, subtitulo) {
+  const base = {
+    colorTheme: 'dark', dateRange: '1D', showChart: true, locale: 'es', isTransparent: true,
+    showSymbolLogo: true, showFloatingTooltip: false, width: '100%', height: '100%',
+    plotLineColorGrowing: '#64d8c8', plotLineColorFalling: '#ff8a7a',
+    gridLineColor: 'rgba(140,225,215,0.07)', scaleFontColor: '#b9c4d3',
+    belowLineFillColorGrowing: 'rgba(100,216,200,0.16)', belowLineFillColorGrowingBottom: 'rgba(100,216,200,0)',
+    belowLineFillColorFalling: 'rgba(255,138,122,0.14)', belowLineFillColorFallingBottom: 'rgba(255,138,122,0)',
+    symbolActiveColor: 'rgba(140,225,215,0.10)'
+  };
+  const todo = JSON.stringify({ ...base, showFloatingTooltip: true, tabs: grupos.map(g => ({ title: g.titulo, symbols: g.simbolos.map(([s, d]) => ({ s, d })) })) });
+  const paneles = grupos.map(g => JSON.stringify({ ...base, tabs: [{ title: g.titulo, symbols: g.simbolos.map(([s, d]) => ({ s, d })) }] }));
+  const cinta = JSON.stringify({
+    symbols: grupos.flatMap(g => g.simbolos.map(([s, d]) => ({ proName: s, title: d }))),
+    showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: 'dark', locale: 'es'
+  });
+  const nombres = JSON.stringify(grupos.map(g => g.titulo));
+  return `<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8">
+  <link rel="preconnect" href="https://s3.tradingview.com"><link rel="preconnect" href="https://www.tradingview-widget.com">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;overflow:hidden}
+    body{display:flex;flex-direction:column;gap:1.4vh;padding:2.2vh 2.4vw 0;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;
+      background:radial-gradient(circle at 85% 0%,rgba(100,216,200,.18) 0,rgba(100,216,200,0) 45%),
+                 radial-gradient(circle at 0% 100%,rgba(0,123,199,.22) 0,rgba(0,123,199,0) 50%),
+                 linear-gradient(165deg,#101e37 0%,#0b1830 100%)}
+    .top{display:flex;align-items:center;gap:1.6vw;flex:none}
+    .logo{height:7.5vh;width:auto;flex:none}
+    .sin{display:none}
+    h1{font-size:4.6vh;font-weight:600;letter-spacing:-.01em;line-height:1.05;white-space:nowrap}
+    .sub{display:flex;align-items:center;gap:.8vw;margin-top:.7vh;font-size:2.1vh;color:#b9c4d3;white-space:nowrap}
+    .vivo{display:inline-flex;align-items:center;gap:.45vw;color:#8ce1d7;font-weight:600}
+    .vivo::before{content:"";width:1vh;height:1vh;border-radius:50%;background:#8fdcaa;box-shadow:0 0 6px rgba(143,220,170,.8)}
+    .sp{flex:1}
+    .grupo{display:flex;align-items:center;gap:.7vw;font-size:2vh;font-weight:600;color:#fff;padding:.7vh 1.1vw;border-radius:999px;
+      background:#101e37;box-shadow:inset 2px 3px 6px rgba(0,8,14,.7),inset 0 0 0 1px rgba(140,225,215,.14),inset -1px -1px 0 rgba(140,225,215,.45);white-space:nowrap}
+    .dots{display:flex;gap:.35vw}
+    .dots i{width:.9vh;height:.9vh;border-radius:50%;background:rgba(140,225,215,.25);transition:background .4s}
+    .dots i.on{background:#8ce1d7;box-shadow:0 0 6px rgba(140,225,215,.8)}
+    .clock{text-align:end}
+    .clock .h{font-size:4.6vh;font-weight:300;color:#8ce1d7;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 4px rgba(140,225,215,.5),0 0 14px rgba(140,225,215,.25)}
+    .clock .h small{font-size:.4em;font-weight:600;color:#b9c4d3;margin-left:.3em;text-shadow:none}
+    .clock .d{font-size:1.8vh;font-weight:600;color:#b9c4d3;margin-top:.6vh}
+    .clock .d::first-letter{text-transform:uppercase}
+    .panel{flex:1;min-height:0;position:relative;border-radius:18px;overflow:hidden;
+      background:radial-gradient(circle at 92% 0%,rgba(100,216,200,.14) 0,rgba(100,216,200,0) 55%),rgba(255,255,255,.04);
+      box-shadow:inset 0 0 0 1px rgba(140,225,215,.24)}
+    .pan,#normal{position:absolute;inset:.6vh .6vw;opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 0s linear 1s}
+    body:not(.pres) #normal{opacity:1;visibility:visible;transition:opacity .6s ease,visibility 0s}
+    body:not(.pres) .pan{opacity:0!important;visibility:hidden!important}
+    body:not(.pres) .grupo{display:none}
+    body:not(.pres) .tick{height:0;box-shadow:none}
+    body.pres .tick{height:7vh}
+    .pan.on{opacity:1;visibility:visible;transition:opacity 1s ease,visibility 0s}
+    .tradingview-widget-container,.tradingview-widget-container__widget{height:100%}
+    .tradingview-widget-copyright{display:none}
+    body:not(.pres){padding-bottom:2.4vh}
+    .tick{flex:none;height:7vh;transition:height .5s ease;margin:0 -2.4vw;display:flex;align-items:center;overflow:hidden;
+      background:linear-gradient(90deg,rgba(140,225,215,.12),rgba(140,225,215,0) 28%),rgba(0,16,24,.78);box-shadow:inset 0 1px 0 rgba(140,225,215,.38)}
+    .tick .rot{flex:none;height:100%;display:flex;align-items:center;padding:0 1.6vw 0 2.4vw;font-size:1.9vh;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#002733;
+      background:linear-gradient(135deg,#8ce1d7,#64d8c8);box-shadow:6px 0 14px -4px rgba(140,225,215,.4)}
+    .tick .cinta{flex:1;min-width:0;height:100%;display:flex;align-items:center}
+    .tick .cinta .tradingview-widget-container{width:100%;height:auto}
+    /* pantalla de espera */
+    #espera{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;
+      background:linear-gradient(165deg,#101e37 0%,#0b1830 100%);transition:opacity .8s}
+    #espera.fuera{opacity:0;pointer-events:none}
+    #espera img{height:12vh}
+    #espera span{font-size:2.2vh;color:#b9c4d3;letter-spacing:.04em}
+    #espera span::after{content:"";display:inline-block;width:1.6em;text-align:left;animation:pt 1.4s steps(4) infinite}
+    @keyframes pt{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+  </style></head><body>
+    <div id="espera"><img alt="TecBA" src="${LOGO_TECBA}" onerror="this.classList.add('sin')"><span>Cargando ${titulo.toLowerCase()}</span></div>
+    <header class="top">
+      <img class="logo" alt="TecBA" src="${LOGO_TECBA}" onerror="this.classList.add('sin')">
+      <div><h1>${titulo}</h1><div class="sub"><span>${subtitulo}</span><span class="vivo">En vivo</span></div></div>
+      <div class="sp"></div>
+      <div class="grupo"><span id="gn"></span><span class="dots" id="dots"></span></div>
+      <div class="clock"><div class="h" id="h"></div><div class="d" id="d"></div></div>
+    </header>
+    <div class="panel" id="panel"><div id="normal"></div></div>
+    <div class="tick"><div class="rot">Cotizaciones</div><div class="cinta" id="cinta"></div></div>
+    <script>
+      const TODO=${JSON.stringify(todo)}, PANELES=${JSON.stringify(paneles)}, CINTA=${JSON.stringify(cinta)}, NOMBRES=${nombres}, SEG=${ROTACION_SEG};
+      function widget(dest,archivo,cfg){
+        const c=document.createElement('div');c.className='tradingview-widget-container';
+        c.innerHTML='<div class="tradingview-widget-container__widget"></div>';
+        const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/'+archivo;s.async=true;s.textContent=cfg;
+        c.appendChild(s);dest.appendChild(c);return c}
+      const panel=document.getElementById('panel'),dots=document.getElementById('dots'),gn=document.getElementById('gn');
+      const pans=PANELES.map(()=>{const p=document.createElement('div');p.className='pan';panel.appendChild(p);
+        const i=document.createElement('i');dots.appendChild(i);return p});
+      /* carga escalonada: primero la vista normal; lo del modo presentación se prepara después, para que el cambio sea instantáneo */
+      const normal=document.getElementById('normal');
+      widget(normal,'embed-widget-market-overview.js',TODO);
+      setTimeout(()=>widget(document.getElementById('cinta'),'embed-widget-ticker-tape.js',CINTA),6000);
+      PANELES.forEach((cfg,k)=>setTimeout(()=>widget(pans[k],'embed-widget-market-overview.js',cfg),8000+k*2500));
+      /* modo presentación: lo activa la página principal al apretar «Presentación» (pantalla completa) */
+      let act=0,timer=null;
+      function mostrar(n){act=n;pans.forEach((p,k)=>p.classList.toggle('on',k===n));[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===n));gn.textContent=NOMBRES[n]}
+      function modo(pres){document.body.classList.toggle('pres',pres);clearInterval(timer);timer=null;
+        if(pres){mostrar(0);if(pans.length>1&&SEG>0)timer=setInterval(()=>mostrar((act+1)%pans.length),SEG*1000)}}
+      addEventListener('message',e=>{if(e.data&&e.data.tecbaModo)modo(e.data.tecbaModo==='presentacion')});
+      /* la espera se va cuando el gráfico cargó (o a los 12 s como máximo) */
+      const fuera=()=>document.getElementById('espera').classList.add('fuera');
+      const ob=new MutationObserver(()=>{const f=normal.querySelector('iframe');if(f){ob.disconnect();f.addEventListener('load',()=>setTimeout(fuera,600),{once:true})}});
+      ob.observe(normal,{childList:true,subtree:true});setTimeout(fuera,12000);
+      function r(){const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');
+        document.getElementById('h').innerHTML=String(h%12||12).padStart(2,'0')+':'+m+'<small>'+(h<12?'am':'pm')+'</small>';
+        document.getElementById('d').textContent=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}
+      r();setInterval(r,1000);
+    <\/script>
+  </body></html>`;
+}
+
+const youtube = id => `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`;
+
+const PANTALLAS = [
+  { nombre: 'Bolsa de Estados Unidos', recarga: RECARGA_BOLSA_MIN,
+    ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/united-states' } : { html: widgetTradingView(BOLSA_EEUU, 'Bolsa de Estados Unidos', 'Índices y acciones · demora aprox. 15 min') }) },
+  { nombre: 'Bolsa de Argentina', recarga: RECARGA_BOLSA_MIN,
+    ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/argentina' } : { html: widgetTradingView(BOLSA_ARGENTINA, 'Bolsa de Argentina', 'ADRs argentinos en Nueva York · demora aprox. 15 min') }) },
+  { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN), recarga: 0 },
+  { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE), recarga: 0 }
+];
+
+const muro = document.getElementById('muro');
+muro.className = 'd' + DISPOSICION;
+
+function marco(p) {
+  const f = document.createElement('iframe');
+  f.title = p.nombre;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  if (p.html) f.srcdoc = p.html; else f.src = p.url;
+  return f;
+}
+
+const celdas = PANTALLAS.map(p => {
+  const c = document.createElement('div'); c.className = 'celda';
+  const r = document.createElement('div'); r.className = 'rotulo'; r.textContent = p.nombre;
+  if (p.html) c.append(marco(p));
+  else { c.append(r); setTimeout(() => c.prepend(marco(p)), 5000); }   /* los videos arrancan unos segundos después, para no competir con las bolsas */
+  muro.append(c); return c;
+});
+
+/* recarga escalonada: se arma el nuevo marco y recién después se saca el viejo (sin parpadeo) */
+PANTALLAS.forEach((p, i) => {
+  if (!p.recarga) return;
+  setTimeout(() => setInterval(() => {
+    const viejo = celdas[i].querySelector('iframe'), nuevo = marco(p);
+    nuevo.style.visibility = 'hidden'; celdas[i].prepend(nuevo);
+    nuevo.addEventListener('load', () => setTimeout(() => { nuevo.style.visibility = ''; viejo.remove(); }, 4000), { once: true });
+  }, p.recarga * 60 * 1000), i * 20000);
+});
+
+/* pantalla completa (F11 también sirve) */
+const pc = document.getElementById('pc');
+pc.addEventListener('click', () => (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement));
+/* ▶ Play: rotación de grupos + cinta de cotizaciones en las bolsas. ❚❚ Pausa: vuelve a la vista normal. Independiente de la pantalla completa. */
+let enPlay = false;
+const play = document.getElementById('play');
+function avisarModo(f) { try { f.contentWindow.postMessage({ tecbaModo: enPlay ? 'presentacion' : 'normal' }, '*'); } catch (e) {} }
+function avisarTodos() { document.querySelectorAll('#muro iframe').forEach(avisarModo); }
+play.addEventListener('click', () => { enPlay = !enPlay; play.textContent = enPlay ? '❚❚ Pausa' : '▶ Play'; avisarTodos(); });
+const enCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => document.body.classList.toggle('full', enCompleta())));
+let tMouse; document.addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(tMouse); tMouse = setTimeout(() => document.body.classList.remove('mouse'), 3000); });
+/* las pantallas que se recargan solas reciben el modo actual apenas terminan de cargar */
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.tagName === 'IFRAME') n.addEventListener('load', () => avisarModo(n)); })))
+  .observe(muro, { childList: true, subtree: true });
+</script>
+</body>
+</html>
