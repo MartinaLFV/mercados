@@ -44,7 +44,13 @@ const FUENTE_BOLSA = 'tradingview';
 /* Videos en vivo de YouTube: el código es lo que va después de "watch?v=" en el link.
    Si el canal corta y reinicia la transmisión, el código cambia: hay que copiar el nuevo. */
 const VIDEO_CNN     = 'Qr61waJ6AZg';
-const VIDEO_INFOBAE = '0j5j2iIyVjY';
+const VIDEO_INFOBAE = 'pwYLUHdK2ig';
+
+/* RECOMENDADO: ID del canal de YouTube (empieza con "UC"). Si se completa, la pantalla muestra lo que esté EN VIVO en el canal
+   en ese momento, sea cual sea el programa, y ya no hace falta cambiar el código del video. Vacío = usa el video de arriba.
+   Cómo conseguirlo: youtube.com/@canal → "…más" → Compartir canal → Copiar ID del canal. */
+const CANAL_CNN     = 'UC_lEiu6917IJz03TnntWUaQ';
+const CANAL_INFOBAE = 'UCvsU0EGXN7Su7MfNqcTGNHg';
 
 /* Qué mostrar de cada bolsa (TradingView). Se pueden agregar o sacar símbolos. */
 const BOLSA_EEUU = [
@@ -196,15 +202,18 @@ function widgetTradingView(grupos, titulo, subtitulo) {
   </body></html>`;
 }
 
-const youtube = id => `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`;
+const PARAMS_YT = 'autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1';
+const youtube = (id, canal) => canal
+  ? `https://www.youtube.com/embed/live_stream?channel=${canal}&${PARAMS_YT}`
+  : `https://www.youtube.com/embed/${id}?${PARAMS_YT}`;
 
 const PANTALLAS = [
   { nombre: 'Bolsa de Estados Unidos', recarga: RECARGA_BOLSA_MIN,
     ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/united-states' } : { html: widgetTradingView(BOLSA_EEUU, 'Bolsa de Estados Unidos', 'Índices y acciones · demora aprox. 15 min') }) },
   { nombre: 'Bolsa de Argentina', recarga: RECARGA_BOLSA_MIN,
     ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/argentina' } : { html: widgetTradingView(BOLSA_ARGENTINA, 'Bolsa de Argentina', 'ADRs argentinos en Nueva York · demora aprox. 15 min') }) },
-  { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN), recarga: 0 },
-  { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE), recarga: 0 }
+  { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN, CANAL_CNN), recarga: 0 },
+  { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE, CANAL_INFOBAE), recarga: 0 }
 ];
 
 const muro = document.getElementById('muro');
