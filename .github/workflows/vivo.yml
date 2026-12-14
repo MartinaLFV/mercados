@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# nunca dos ejecuciones a la vez
+concurrency:
+  group: vivo
+  cancel-in-progress: false
+
 jobs:
   vivo:
     runs-on: ubuntu-latest
@@ -71,7 +76,7 @@ jobs:
                   print(f"{clave} en vivo: {vid}"); datos[clave] = vid
               else:
                   print(f"{clave} no se encontró transmisión en vivo; se mantiene la anterior: {datos.get(clave)}")
-          json.dump(datos, open("vivo.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2, sort_keys=True)
+          open("vivo.json", "w", encoding="utf-8").write(json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
           PY
 
       - name: Guardar si cambió
@@ -79,4 +84,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add vivo.json
-          git diff --cached --quiet || (git commit -m "Actualiza videos en vivo" && git push)
+          git diff --cached --quiet || (git commit -m "Actualiza videos en vivo" && git pull --rebase && git push)
