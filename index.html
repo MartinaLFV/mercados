@@ -211,8 +211,8 @@ const PANTALLAS = [
     ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/united-states' } : { html: widgetTradingView(BOLSA_EEUU, 'Bolsa de Estados Unidos', 'Índices y acciones · demora aprox. 15 min') }) },
   { nombre: 'Bolsa de Argentina', recarga: RECARGA_BOLSA_MIN,
     ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/argentina' } : { html: widgetTradingView(BOLSA_ARGENTINA, 'Bolsa de Argentina', 'ADRs argentinos en Nueva York · demora aprox. 15 min') }) },
-  { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN, CANAL_CNN), recarga: 0 },
-  { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE, CANAL_INFOBAE), recarga: 0 }
+  { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN, CANAL_CNN), recarga: 0, vivo: 'cnn', video: VIDEO_CNN },
+  { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE, CANAL_INFOBAE), recarga: 0, vivo: 'infobae', video: VIDEO_INFOBAE }
 ];
 
 const muro = document.getElementById('muro');
@@ -235,6 +235,19 @@ const celdas = PANTALLAS.map(p => {
   else { c.append(r); setTimeout(() => c.prepend(marco(p)), 5000); }   /* los videos arrancan unos segundos después, para no competir con las bolsas */
   muro.append(c); return c;
 });
+
+/* Videos en vivo automáticos: una tarea de GitHub (Actions) revisa cada 10 min qué video está al aire en cada canal
+   y lo guarda en vivo.json. Acá se lee cada 5 min; si cambió el programa, se cambia el video. Si falla, queda el último que anduvo. */
+async function actualizarVivo() {
+  let v; try { const r = await fetch('vivo.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; v = await r.json(); } catch (e) { return; }
+  PANTALLAS.forEach((p, i) => {
+    const id = p.vivo && v[p.vivo];
+    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id) || id === p.video) return;
+    p.video = id; p.url = youtube(id, '');
+    const f = celdas[i].querySelector('iframe'); if (f) f.src = p.url;
+  });
+}
+actualizarVivo(); setInterval(actualizarVivo, 5 * 60 * 1000);
 
 /* recarga escalonada: se arma el nuevo marco y recién después se saca el viejo (sin parpadeo) */
 PANTALLAS.forEach((p, i) => {
