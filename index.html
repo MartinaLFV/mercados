@@ -59,11 +59,16 @@ const BOLSA_EEUU = [
   { titulo: 'Índices', simbolos: [
       ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['AMEX:IWM', 'Russell 2000 (ETF)'] ] },
   { titulo: 'Acciones', simbolos: [
-      ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'] ] }
+      ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'] ] },
+  { titulo: 'Petróleo Brent', simbolos: [
+      ['TVC:UKOIL', 'Petróleo Brent'], ['AMEX:BNO', 'Fondo Brent (BNO)'] ] }
 ];
 /* Argentina: los widgets gratis de TradingView NO traen datos de BYMA (Merval y acciones en pesos).
-   Por eso se muestran los ADRs argentinos que cotizan en Nueva York y el ETF ARGT, que sigue a la bolsa argentina. */
+   Por eso el Merval, el riesgo país y los dólares van en una pantalla propia («Indicadores»),
+   y en TradingView se muestran los ADRs argentinos que cotizan en Nueva York y el ETF ARGT. */
 const BOLSA_ARGENTINA = [
+  /* Pantalla propia (no es de TradingView): Merval, riesgo país y dólares. Solo aparece en Play, rotando con las demás. */
+  { titulo: 'Indicadores', indicadores: true },
   { titulo: 'ADRs argentinos', simbolos: [
       ['NYSE:YPF', 'YPF'], ['NASDAQ:GGAL', 'Grupo Galicia'], ['NYSE:PAM', 'Pampa Energía'], ['NYSE:BMA', 'Banco Macro'],
       ['NYSE:BBAR', 'BBVA Argentina'], ['NYSE:SUPV', 'Supervielle'], ['NYSE:TGS', 'TGS'], ['NYSE:CEPU', 'Central Puerto'],
@@ -87,6 +92,7 @@ const RECARGA_BOLSA_MIN = 30;
 /* Pantallas de bolsa con la estética de los tableros TecBA (sutil): fondo navy, encabezado con logo, panel de vidrio.
    Arriba: un panel por grupo que va rotando solo (fundido). Abajo: cinta de cotizaciones, como la de «Destacados». */
 /* Ícono de las pantallas de bolsa (bolsa de dinero), incrustado: no depende de internet */
+const BASE_URL = new URL('.', location.href).href;
 const LOGO_TECBA = 'data:image/webp;base64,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';
 function widgetTradingView(grupos, titulo, subtitulo) {
   const base = {
@@ -98,10 +104,11 @@ function widgetTradingView(grupos, titulo, subtitulo) {
     belowLineFillColorFalling: 'rgba(255,138,122,0.14)', belowLineFillColorFallingBottom: 'rgba(255,138,122,0)',
     symbolActiveColor: 'rgba(140,225,215,0.10)'
   };
-  const todo = JSON.stringify({ ...base, showFloatingTooltip: true, tabs: grupos.map(g => ({ title: g.titulo, symbols: g.simbolos.map(([s, d]) => ({ s, d })) })) });
-  const paneles = grupos.map(g => JSON.stringify({ ...base, tabs: [{ title: g.titulo, symbols: g.simbolos.map(([s, d]) => ({ s, d })) }] }));
+  const tvGrupos = grupos.filter(g => !g.indicadores);
+  const todo = JSON.stringify({ ...base, showFloatingTooltip: true, tabs: tvGrupos.map(g => ({ title: g.titulo, symbols: g.simbolos.map(([s, d]) => ({ s, d })) })) });
+  const paneles = grupos.map(g => g.indicadores ? null : JSON.stringify({ ...base, tabs: [{ title: g.titulo, symbols: g.simbolos.map(([s, d]) => ({ s, d })) }] }));
   const cinta = JSON.stringify({
-    symbols: grupos.flatMap(g => g.simbolos.map(([s, d]) => ({ proName: s, title: d }))),
+    symbols: tvGrupos.flatMap(g => g.simbolos.map(([s, d]) => ({ proName: s, title: d }))),
     showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: 'dark', locale: 'es'
   });
   const nombres = JSON.stringify(grupos.map(g => g.titulo));
@@ -144,6 +151,15 @@ function widgetTradingView(grupos, titulo, subtitulo) {
     body.pres .tick{max-height:140px}
     .pan.on{opacity:1;visibility:visible;transition:opacity 1s ease,visibility 0s}
     .tradingview-widget-container,.tradingview-widget-container__widget{height:100%}
+    .ind{height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:1.2vh 1vw;padding:1.4vh 1vw}
+    .ic{position:relative;display:flex;flex-direction:column;justify-content:center;gap:.6vh;padding:1.6vh 1.4vw;border-radius:14px;
+      background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(140,225,215,.18)}
+    .ic .t{font-size:2.3vh;font-weight:600;color:#b9c4d3;letter-spacing:.02em}
+    .ic .v{font-size:6.2vh;font-weight:300;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+    .ic .v small{font-size:.38em;font-weight:600;color:#b9c4d3;margin-left:.3em;letter-spacing:0}
+    .ic .x{display:flex;align-items:center;gap:.8vw;font-size:2.1vh;font-weight:600;color:#b9c4d3;white-space:nowrap}
+    .ic .up{color:#3ccf7a}.ic .dn{color:#ff6352}.ic .eq{color:#b9c4d3}
+    .ic .f{font-size:1.7vh;color:rgba(185,196,211,.75)}
     .tradingview-widget-copyright{display:none}
     body:not(.pres){padding-bottom:2.4vh}
     .tick{flex:none;height:auto;min-height:0;transition:max-height .5s ease;margin:0 -2.4vw;display:flex;align-items:center;overflow:hidden;
@@ -178,6 +194,35 @@ function widgetTradingView(grupos, titulo, subtitulo) {
         c.innerHTML='<div class="tradingview-widget-container__widget"></div>';
         const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/'+archivo;s.async=true;s.textContent=cfg;
         c.appendChild(s);dest.appendChild(c);return c}
+      /* ---- Indicadores de Argentina: dólares (DolarApi) y riesgo país (ArgentinaDatos) en vivo;
+             Merval y respaldo de todo, desde mercados/argentina.json (lo guarda la tarea de GitHub cada ~10 min) ---- */
+      const BASE=${JSON.stringify(BASE_URL)};
+      const nf=(n,d=0)=>n==null||isNaN(n)?'s/d':Number(n).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+      const hora=f=>{if(!f)return'';const d=new Date(f);if(isNaN(d))return'';const hoy=new Date().toDateString()===d.toDateString();
+        return 'Actualizado '+(hoy?'':d.toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})+' hs'};
+      const flecha=(d,inv)=>d==null||isNaN(d)?'':'<span class="'+(d===0?'eq':((d>0)!==!!inv?'up':'dn'))+'">'+(d>0?'▲':d<0?'▼':'=')+' ';
+      async function leerJSON(u){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}return null}
+      function indicadores(dest){
+        dest.innerHTML='<div class="ind" id="ind"></div>';
+        const caja=(t,v,x,f)=>'<div class="ic"><div class="t">'+t+'</div><div class="v">'+v+'</div><div class="x">'+x+'</div><div class="f">'+f+'</div></div>';
+        async function actualizar(){
+          const [res,dol,rp]=await Promise.all([leerJSON(BASE+'mercados/argentina.json?t='+Date.now()),leerJSON('https://dolarapi.com/v1/dolares'),
+            leerJSON('https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais/ultimo')]);
+          const r=res||{},D={};
+          Object.assign(D,r.dolares||{});
+          (Array.isArray(dol)?dol:[]).forEach(d=>D[d.casa]={compra:d.compra,venta:d.venta,fecha:d.fechaActualizacion});
+          const m=r.merval||{},mv=m.valor!=null&&m.anterior?(m.valor/m.anterior-1)*100:null;
+          const rg=Object.assign({},r.riesgo||{});
+          if(rp&&rp.valor!=null){if(rg.fecha&&rp.fecha&&rp.fecha.slice(0,10)!==String(rg.fecha).slice(0,10))rg.anterior=rg.valor;rg.valor=rp.valor;rg.fecha=rp.fecha}
+          const rd=rg.valor!=null&&rg.anterior!=null?rg.valor-rg.anterior:null;
+          const dolar=(t,k)=>{const d=D[k]||{};return caja(t,'$ '+nf(d.venta,2)+'<small>venta</small>','Compra $ '+nf(d.compra,2),hora(d.fecha))};
+          document.getElementById('ind').innerHTML=
+            caja('S&P Merval',nf(m.valor,0)+'<small>pts</small>',mv==null?'':flecha(mv)+nf(Math.abs(mv),2)+'%</span> vs. cierre anterior',hora(m.fecha)||'Demora aprox. 20 min')+
+            caja('Riesgo país',nf(rg.valor,0)+'<small>pb</small>',rd==null?'':flecha(rd,true)+nf(Math.abs(rd),0)+' pb</span> vs. día anterior',rg.fecha?'Dato al '+new Date(String(rg.fecha).slice(0,10)+'T12:00').toLocaleDateString('es-AR',{day:'numeric',month:'long'}):'')+
+            dolar('Dólar oficial','oficial')+dolar('Dólar MEP','bolsa')+dolar('Dólar CCL','contadoconliqui')+dolar('Dólar blue','blue');
+        }
+        actualizar();setInterval(actualizar,5*60*1000);
+      }
       const panel=document.getElementById('panel'),dots=document.getElementById('dots'),gn=document.getElementById('gn');
       const pans=PANELES.map(()=>{const p=document.createElement('div');p.className='pan';panel.appendChild(p);
         const i=document.createElement('i');dots.appendChild(i);return p});
@@ -185,7 +230,7 @@ function widgetTradingView(grupos, titulo, subtitulo) {
       const normal=document.getElementById('normal');
       widget(normal,'embed-widget-market-overview.js',TODO);
       setTimeout(()=>widget(document.getElementById('cinta'),'embed-widget-ticker-tape.js',CINTA),6000);
-      PANELES.forEach((cfg,k)=>setTimeout(()=>widget(pans[k],'embed-widget-market-overview.js',cfg),8000+k*2500));
+      PANELES.forEach((cfg,k)=>cfg?setTimeout(()=>widget(pans[k],'embed-widget-market-overview.js',cfg),8000+k*2500):indicadores(pans[k]));
       /* modo presentación: lo activa la página principal al apretar «Presentación» (pantalla completa) */
       let act=0,timer=null;
       function mostrar(n){act=n;pans.forEach((p,k)=>p.classList.toggle('on',k===n));[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===n));gn.textContent=NOMBRES[n]}
@@ -211,9 +256,9 @@ const youtube = (id, canal) => canal
 
 const PANTALLAS = [
   { nombre: 'Bolsa de Estados Unidos', recarga: RECARGA_BOLSA_MIN,
-    ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/united-states' } : { html: widgetTradingView(BOLSA_EEUU, 'Bolsa de Estados Unidos', 'Índices y acciones · demora aprox. 15 min') }) },
+    ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/united-states' } : { html: widgetTradingView(BOLSA_EEUU, 'Bolsa de Estados Unidos', 'Índices, acciones y petróleo · demora aprox. 15 min') }) },
   { nombre: 'Bolsa de Argentina', recarga: RECARGA_BOLSA_MIN,
-    ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/argentina' } : { html: widgetTradingView(BOLSA_ARGENTINA, 'Bolsa de Argentina', 'ADRs argentinos en Nueva York · demora aprox. 15 min') }) },
+    ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/argentina' } : { html: widgetTradingView(BOLSA_ARGENTINA, 'Bolsa de Argentina', 'Merval, riesgo país, dólares y ADRs') }) },
   ...(PANTALLAS_ABAJO === 'videos' ? [
     { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN, CANAL_CNN), recarga: 0, vivo: 'cnn', video: VIDEO_CNN },
     { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE, CANAL_INFOBAE), recarga: 0, vivo: 'infobae', video: VIDEO_INFOBAE }
