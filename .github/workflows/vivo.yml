@@ -55,16 +55,27 @@ jobs:
                       anterior = x.get("previousClosingPrice") or x.get("previousClose")
                       return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
               raise ValueError("BYMA no trajo el Merval")
-          for nombre, fuente in [("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
-                                 ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com")),
-                                 ("BYMA", merval_byma)]:
+          def reciente(m):
+              # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
+              try:
+                  f = datetime.datetime.fromisoformat(str(m.get("fecha")).replace("Z", "+00:00"))
+                  return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
+              except Exception:
+                  return False
+          for nombre, fuente in [("BYMA", merval_byma),
+                                 ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
+                                 ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
               try:
                   m = fuente()
-                  if m.get("valor"):
+                  if m.get("valor") and reciente(m):
                       datos["merval"] = m; print("merval", nombre, m); break
-                  print("merval", nombre, "sin valor:", m)
+                  print("merval", nombre, "descartado (sin valor o viejo):", m)
               except Exception as e:
-                  print("merval", nombre, "sin respuesta:", e)
+                  print("merval", nombre, "sin respuesta:", repr(e)[:300])
+          else:
+              # ninguna fuente sirvió: no se muestra un Merval viejo
+              if not reciente(datos.get("merval", {})):
+                  datos.pop("merval", None)
 
           # Riesgo país (ArgentinaDatos): último valor y el del día anterior
           try:
