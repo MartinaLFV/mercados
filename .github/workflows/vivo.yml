@@ -35,16 +35,36 @@ jobs:
           except Exception:
               datos = {}
 
-          # Merval (Yahoo Finance, demora aprox. 15-20 min)
-          try:
-              j = leer("https://query1.finance.yahoo.com/v8/finance/chart/%5EMERV?interval=1d&range=5d")
+          # Merval: prueba varias fuentes hasta que una responda (demora aprox. 15-20 min)
+          import ssl
+          def merval_yahoo(host):
+              j = leer(f"https://{host}/v8/finance/chart/%5EMERV?interval=1d&range=5d")
               m = j["chart"]["result"][0]["meta"]
-              precio, previo = m.get("regularMarketPrice"), m.get("chartPreviousClose") or m.get("previousClose")
-              datos["merval"] = {"valor": precio, "anterior": previo,
-                                 "fecha": datetime.datetime.fromtimestamp(m.get("regularMarketTime", 0), datetime.timezone.utc).isoformat()}
-              print("merval", precio, "anterior", previo)
-          except Exception as e:
-              print("merval sin respuesta:", e)
+              return {"valor": m.get("regularMarketPrice"), "anterior": m.get("chartPreviousClose") or m.get("previousClose"),
+                      "fecha": datetime.datetime.fromtimestamp(m.get("regularMarketTime", 0), datetime.timezone.utc).isoformat()}
+          def merval_byma():
+              req = urllib.request.Request("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price",
+                  data=json.dumps({"excludeZeroPxAndQty": False, "T2": True, "T1": False, "T0": False}).encode(),
+                  headers={**UA, "Content-Type": "application/json", "Accept": "application/json"})
+              ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+              j = json.loads(urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8"))
+              filas = j.get("data", j) if isinstance(j, dict) else j
+              for x in filas:
+                  if "MERV" in str(x.get("symbol", "")).upper() or "MERVAL" in str(x.get("description", "")).upper():
+                      valor = x.get("price") or x.get("closingPrice")
+                      anterior = x.get("previousClosingPrice") or x.get("previousClose")
+                      return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              raise ValueError("BYMA no trajo el Merval")
+          for nombre, fuente in [("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
+                                 ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com")),
+                                 ("BYMA", merval_byma)]:
+              try:
+                  m = fuente()
+                  if m.get("valor"):
+                      datos["merval"] = m; print("merval", nombre, m); break
+                  print("merval", nombre, "sin valor:", m)
+              except Exception as e:
+                  print("merval", nombre, "sin respuesta:", e)
 
           # Riesgo país (ArgentinaDatos): último valor y el del día anterior
           try:
