@@ -49,11 +49,23 @@ jobs:
               ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
               j = json.loads(urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8"))
               filas = j.get("data", j) if isinstance(j, dict) else j
+              if isinstance(filas, dict):
+                  filas = next((v for v in filas.values() if isinstance(v, list)), [filas])
+              def num(x, *claves):
+                  for c in claves:
+                      v = x.get(c)
+                      if isinstance(v, (int, float)) and v > 0: return v
+                  return None
               for x in filas:
-                  if "MERV" in str(x.get("symbol", "")).upper() or "MERVAL" in str(x.get("description", "")).upper():
-                      valor = x.get("price") or x.get("closingPrice")
-                      anterior = x.get("previousClosingPrice") or x.get("previousClose")
-                      return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+                  textos = " ".join(str(v) for v in x.values() if isinstance(v, str)).upper()
+                  if "MERV" in textos:
+                      valor = num(x, "price", "lastPrice", "closingPrice", "last", "value", "indexValue", "trade")
+                      anterior = num(x, "previousClosingPrice", "previousClose", "previousClosePrice", "prevClose", "closePrevious")
+                      if valor:
+                          print("   BYMA fila:", x)
+                          return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              print("   BYMA devolvió", len(filas), "filas. Ejemplo:", filas[:2] if isinstance(filas, list) else filas)
+              print("   Símbolos:", [x.get("symbol") or x.get("description") for x in filas][:60] if isinstance(filas, list) else "")
               raise ValueError("BYMA no trajo el Merval")
           def reciente(m):
               # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
