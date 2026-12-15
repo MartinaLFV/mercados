@@ -41,6 +41,9 @@ const DISPOSICION = '2x2';
 /* Bolsas: 'tradingview' (recomendado, se puede insertar) o 'investing' (lo más probable es que Investing lo bloquee) */
 const FUENTE_BOLSA = 'tradingview';
 
+/* Pantallas de abajo: 'noticias' (tableros de noticias de CNN en Español e Infobae, de Juli) o 'videos' (transmisiones en vivo de YouTube) */
+const PANTALLAS_ABAJO = 'noticias';
+
 /* Videos en vivo de YouTube: el código es lo que va después de "watch?v=" en el link.
    Si el canal corta y reinicia la transmisión, el código cambia: hay que copiar el nuevo. */
 const VIDEO_CNN     = 'Qr61waJ6AZg';
@@ -211,8 +214,13 @@ const PANTALLAS = [
     ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/united-states' } : { html: widgetTradingView(BOLSA_EEUU, 'Bolsa de Estados Unidos', 'Índices y acciones · demora aprox. 15 min') }) },
   { nombre: 'Bolsa de Argentina', recarga: RECARGA_BOLSA_MIN,
     ...(FUENTE_BOLSA === 'investing' ? { url: 'https://es.investing.com/markets/argentina' } : { html: widgetTradingView(BOLSA_ARGENTINA, 'Bolsa de Argentina', 'ADRs argentinos en Nueva York · demora aprox. 15 min') }) },
-  { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN, CANAL_CNN), recarga: 0, vivo: 'cnn', video: VIDEO_CNN },
-  { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE, CANAL_INFOBAE), recarga: 0, vivo: 'infobae', video: VIDEO_INFOBAE }
+  ...(PANTALLAS_ABAJO === 'videos' ? [
+    { nombre: 'CNN en Español · en vivo', url: youtube(VIDEO_CNN, CANAL_CNN), recarga: 0, vivo: 'cnn', video: VIDEO_CNN },
+    { nombre: 'Infobae · en vivo', url: youtube(VIDEO_INFOBAE, CANAL_INFOBAE), recarga: 0, vivo: 'infobae', video: VIDEO_INFOBAE }
+  ] : [
+    { nombre: 'Noticias · CNN en Español', url: 'actualidad-cnn.html', recarga: 0, tablero: true },
+    { nombre: 'Noticias · Infobae', url: 'actualidad-infobae.html', recarga: 0, tablero: true }
+  ])
 ];
 
 const muro = document.getElementById('muro');
@@ -232,6 +240,7 @@ const celdas = PANTALLAS.map(p => {
   const c = document.createElement('div'); c.className = 'celda';
   const r = document.createElement('div'); r.className = 'rotulo'; r.textContent = p.nombre;
   if (p.html) c.append(marco(p));
+  else if (p.tablero) c.append(marco(p));   /* los tableros de noticias ya tienen su título */
   else { c.append(r); setTimeout(() => c.prepend(marco(p)), 5000); }   /* los videos arrancan unos segundos después, para no competir con las bolsas */
   muro.append(c); return c;
 });
