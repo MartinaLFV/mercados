@@ -1,6 +1,7 @@
-# Cada 10 minutos busca qué video está EN VIVO en los canales de CNN en Español e Infobae
-# y guarda sus códigos en vivo.json. La página lo lee y cambia el video sola cuando empieza otro programa.
-name: Buscar videos en vivo
+# Cada 10 minutos:
+#  - busca qué video está EN VIVO en CNN en Español e Infobae y lo guarda en vivo.json;
+#  - guarda las últimas noticias de Infobae y CNN en noticias/ (respaldo de los tableros de noticias).
+name: Buscar videos en vivo y noticias
 
 on:
   schedule:
@@ -79,9 +80,69 @@ jobs:
           open("vivo.json", "w", encoding="utf-8").write(json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
           PY
 
+      - name: Guardar noticias de respaldo (Infobae y CNN en Español)
+        run: |
+          mkdir -p noticias
+          python3 - <<'PY'
+          import json, re, html, urllib.request, email.utils
+          UA = {"User-Agent": "Mozilla/5.0 (tablero-noticias)"}
+          def leer(url):
+              return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40).read().decode("utf-8", "ignore")
+          def deco(s):
+              s = re.sub(r"^<!\[CDATA\[|\]\]>$", "", s.strip())
+              return html.unescape(s).strip()
+          def tag(x, t):
+              m = re.search(rf"<{t}[^>]*>([\s\S]*?)</{t}>", x)
+              return deco(m.group(1)) if m else ""
+          def ms(fecha):
+              try: return int(email.utils.parsedate_to_datetime(fecha).timestamp() * 1000)
+              except Exception: pass
+              try:
+                  from datetime import datetime
+                  return int(datetime.fromisoformat(fecha.replace("Z", "+00:00")).timestamp() * 1000)
+              except Exception: return None
+
+          # Infobae: un feed por sección (las mismas del tablero)
+          SECC = ["politica", "economia", "sociedad", "salud", "educacion", "tecno", "cultura"]
+          info = {"secciones": {}}
+          for s in SECC:
+              try:
+                  xml = leer(f"https://www.infobae.com/arc/outboundfeeds/rss/category/{s}/")
+              except Exception as e:
+                  print("infobae", s, "sin respuesta:", e); continue
+              notas = []
+              for it in re.findall(r"<item>([\s\S]*?)</item>", xml):
+                  img = (re.search(r'<media:content[^>]*url="([^"]+)"', it) or [None, ""])[1]
+                  if not img:
+                      m = re.search(r'<img[^>]+src="([^"]+)"', deco(tag(it, "content:encoded")))
+                      img = m.group(1) if m else ""
+                  n = {"t": tag(it, "title"), "l": tag(it, "link"), "d": ms(tag(it, "pubDate")), "img": html.unescape(img)}
+                  if n["t"] and n["l"] and n["d"]: notas.append(n)
+              info["secciones"][s] = notas
+              print("infobae", s, len(notas), "notas")
+
+          # CNN en Español: mapa de noticias
+          cnn = {"notas": []}
+          try:
+              xml = leer("https://cnnespanol.cnn.com/sitemap/news.xml")
+              for u in re.findall(r"<url>([\s\S]*?)</url>", xml):
+                  n = {"t": tag(u, "news:title"), "l": tag(u, "loc"),
+                       "d": ms(tag(u, "news:publication_date") or tag(u, "lastmod")), "img": tag(u, "image:loc")}
+                  if n["t"] and n["l"] and n["d"]: cnn["notas"].append(n)
+              print("cnn", len(cnn["notas"]), "notas")
+          except Exception as e:
+              print("cnn sin respuesta:", e)
+
+          # solo se reemplaza un archivo si se pudo leer algo (si no, queda el último bueno)
+          if any(info["secciones"].values()):
+              with open("noticias/infobae.json", "w", encoding="utf-8") as fh: json.dump(info, fh, ensure_ascii=False, separators=(",", ":"))
+          if cnn["notas"]:
+              with open("noticias/cnn.json", "w", encoding="utf-8") as fh: json.dump(cnn, fh, ensure_ascii=False, separators=(",", ":"))
+          PY
+
       - name: Guardar si cambió
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vivo.json
-          git diff --cached --quiet || (git commit -m "Actualiza videos en vivo" && git pull --rebase && git push)
+          git add vivo.json noticias
+          git diff --cached --quiet || (git commit -m "Actualiza videos en vivo y noticias" && git pull --rebase && git push)
