@@ -36,7 +36,7 @@ jobs:
               datos = {}
 
           # Merval: prueba varias fuentes hasta que una responda (demora aprox. 15-20 min)
-          import ssl
+          import ssl, re, html as H, urllib.error
           def merval_yahoo(host):
               j = leer(f"https://{host}/v8/finance/chart/%5EMERV?interval=1d&range=5d")
               m = j["chart"]["result"][0]["meta"]
@@ -45,9 +45,13 @@ jobs:
           def merval_byma():
               req = urllib.request.Request("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price",
                   data=json.dumps({"excludeZeroPxAndQty": False, "T2": True, "T1": False, "T0": False}).encode(),
-                  headers={**UA, "Content-Type": "application/json", "Accept": "application/json"})
+                  headers={**UA, "Content-Type": "application/json", "Accept": "application/json, text/plain, */*",
+                           "Origin": "https://open.bymadata.com.ar", "Referer": "https://open.bymadata.com.ar/"})
               ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
-              j = json.loads(urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8"))
+              try:
+                  j = json.loads(urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8"))
+              except urllib.error.HTTPError as e:
+                  print("   BYMA respondió", e.code, e.read()[:300]); raise
               filas = j.get("data", j) if isinstance(j, dict) else j
               if isinstance(filas, dict):
                   filas = next((v for v in filas.values() if isinstance(v, list)), [filas])
@@ -67,6 +71,24 @@ jobs:
               print("   BYMA devolvió", len(filas), "filas. Ejemplo:", filas[:2] if isinstance(filas, list) else filas)
               print("   Símbolos:", [x.get("symbol") or x.get("description") for x in filas][:60] if isinstance(filas, list) else "")
               raise ValueError("BYMA no trajo el Merval")
+          def merval_rava():
+              """Lee la página del Merval en Rava (la referencia que pidieron) y toma el último valor y el cierre anterior."""
+              req = urllib.request.Request("https://www.rava.com/perfil/MERVAL", headers={**UA, "Accept": "text/html", "Accept-Language": "es-AR,es;q=0.9"})
+              t = H.unescape(urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "ignore"))
+              def campo(*nombres):
+                  for n in nombres:
+                      m = re.search(r'"' + n + r'"\s*:\s*"?(-?[\d.]+)', t)
+                      if m: return float(m.group(1))
+                  return None
+              valor = campo("ultimo", "ultimoPrecio", "cierre", "precio")
+              anterior = campo("anterior", "cierreAnterior", "cierre_anterior", "precioAnterior")
+              var = campo("variacion", "var")
+              if valor and not anterior and var is not None:
+                  anterior = valor / (1 + var / 100)
+              if not valor:
+                  i = t.find("ultimo"); print("   Rava:", len(t), "caracteres; cerca de 'ultimo':", t[max(0, i - 200): i + 300] if i >= 0 else t[:400])
+                  raise ValueError("Rava no trajo el Merval")
+              return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
           def reciente(m):
               # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
               try:
@@ -74,7 +96,7 @@ jobs:
                   return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
               except Exception:
                   return False
-          for nombre, fuente in [("BYMA", merval_byma),
+          for nombre, fuente in [("Rava", merval_rava), ("BYMA", merval_byma),
                                  ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
                                  ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
               try:
