@@ -23,6 +23,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:600 var(--fs)/1.3 Manro
 @keyframes sweep{to{left:125%}}
 </style>
 <style>
+/* Cinta DESTACADOS igual a la cinta «Cotizaciones» de las bolsas */
+footer{height:7vh!important;font-family:"Segoe UI",system-ui,sans-serif!important}
+.dest{padding:0 1.6vw 0 2.4vw!important;font-size:1.9vh!important;font-weight:700!important;letter-spacing:.14em!important;color:#002733!important;
+  background:linear-gradient(135deg,#8ce1d7,#64d8c8)!important;box-shadow:6px 0 14px -4px rgba(140,225,215,.4)!important}
+.dest svg{width:2.2vh!important;height:2.2vh!important}
+.tk-in{flex:none!important;width:max-content!important;min-width:max-content!important;animation-name:tk!important;animation-timing-function:linear!important;animation-iteration-count:infinite!important;animation-duration:var(--d,150s)!important}
+.tk-in span{font-size:2.2vh!important;font-weight:400!important;color:#b9c4d3!important}
+.tk-in span b{font-weight:700!important;color:#8ce1d7!important}
+.tk-in span em{font-weight:600!important;color:#fff!important}
+.cuenta{font-size:1.8vh!important}
+.zocalo{bottom:calc(7vh + 1.6em)!important}
 /* ===== Unificado con los tableros de arriba (bolsas): misma letra, tamaños y formato de hora ===== */
 body{font-family:"Segoe UI",system-ui,sans-serif!important}
 header{padding:2.2vh 2.4vw!important;gap:1.6vw!important}
@@ -383,7 +394,14 @@ function renderTicker() {
   const html = top.length ? top.map(n => `<span><b>${esc(secCfg(n.s).nombre)}</b><em>${hhmm(n.d)}</em> · ${esc(n.t)}</span>`).join("") : "<span>Esperando titulares…</span>";
   const tk = $("tk"); tk.innerHTML = html + html;
   // velocidad pareja, sin importar cuántos titulares haya: CINTA_VEL = parte del ancho de la pantalla que recorre por segundo
-  requestAnimationFrame(() => tk.style.setProperty("--d", Math.max(20, (tk.scrollWidth / 2) / (innerWidth * CINTA_VEL)) + "s"));
+  ajustarCinta();
+}
+/* velocidad de la cinta: se recalcula cuando la pantalla ya tiene tamaño (si no, la animación quedaba quieta) */
+function ajustarCinta() {
+  const tk = $("tk"), ancho = tk.scrollWidth / 2, vista = innerWidth;
+  if (!(ancho > 0) || !(vista > 100)) { setTimeout(ajustarCinta, 500); return; }
+  const seg = Math.max(20, Math.min(600, ancho / (vista * CINTA_VEL)));
+  if (Math.abs((parseFloat(tk.style.getPropertyValue("--d")) || 0) - seg) > 1) tk.style.setProperty("--d", seg.toFixed(1) + "s");
 }
 
 /* ---------- reloj, barra de progreso y vencimiento ---------- */
@@ -396,6 +414,8 @@ function tick() {
   const p = $("prog"); if (p) p.style.width = Math.min(100, (Date.now() - t0) / (NOTA_SEG * 10)) + "%";
 }
 setInterval(tick, 200); tick();
+addEventListener("resize", () => setTimeout(ajustarCinta, 100));
+setInterval(ajustarCinta, 30000);
 setInterval(() => {
   const antes = Object.keys(store).length; purge();
   if (Object.keys(store).length !== antes) { save(); armarCola(); renderTicker(); }
