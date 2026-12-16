@@ -101,6 +101,57 @@ jobs:
               close, cambio, cambio_abs = (filas[0].get("d") + [None, None, None])[:3]
               anterior = close - cambio_abs if close is not None and cambio_abs is not None else None
               return {"valor": close, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          def texto(url):
+              req = urllib.request.Request(url, headers={**UA, "Accept-Language": "es-AR,es;q=0.9,en;q=0.8", "Cookie": "CONSENT=YES+1; SOCS=CAI"})
+              return urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "ignore")
+          def merval_google():
+              """Página pública de Google Finanzas del índice."""
+              for simbolo in ["MERV:INDEXBA", "IMV:BCBA"]:
+                  try:
+                      t = texto(f"https://www.google.com/finance/quote/{simbolo}?hl=en")
+                  except Exception as e:
+                      print("   Google", simbolo, "sin respuesta:", repr(e)[:120]); continue
+                  m = re.search(r'data-last-price="([\d.]+)"', t)
+                  if not m:
+                      print("   Google", simbolo, "sin precio en la página (", len(t), "caracteres )"); continue
+                  valor = float(m.group(1))
+                  p = re.search(r'Previous close</div>.*?>([\d,]+\.?\d*)</div>', t, re.S)
+                  anterior = float(p.group(1).replace(",", "")) if p else None
+                  print("   Google", simbolo, "valor", valor, "anterior", anterior)
+                  return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              raise ValueError("Google no trajo el Merval")
+          def merval_stooq():
+              """Historial diario público de Stooq (descarga CSV)."""
+              for simbolo in ["^mrv", "^merv"]:
+                  try:
+                      t = texto(f"https://stooq.com/q/d/l/?s={simbolo}&i=d")
+                  except Exception as e:
+                      print("   Stooq", simbolo, "sin respuesta:", repr(e)[:120]); continue
+                  filas = [l.split(",") for l in t.strip().splitlines()[1:] if l.count(",") >= 4]
+                  if len(filas) >= 2:
+                      ult, ant = filas[-1], filas[-2]
+                      print("   Stooq", simbolo, ult, ant)
+                      return {"valor": float(ult[4]), "anterior": float(ant[4]), "fecha": ult[0] + "T20:00:00+00:00"}
+                  print("   Stooq", simbolo, "respondió:", t[:120].replace("\n", " | "))
+              raise ValueError("Stooq no trajo el Merval")
+          def merval_tradingview2():
+              """Otras variantes del símbolo en el servicio de cotizaciones de TradingView."""
+              for mercado, tickers in [("global", ["BCBA:IMV"]), ("argentina", ["BYMA:IMV", "BCBA:MERVAL"])]:
+                  cuerpo = {"symbols": {"tickers": tickers, "query": {"types": []}}, "columns": ["close", "change", "change_abs"]}
+                  req = urllib.request.Request(f"https://scanner.tradingview.com/{mercado}/scan", data=json.dumps(cuerpo).encode(),
+                      headers={**UA, "Content-Type": "application/json"})
+                  try:
+                      j = json.loads(urllib.request.urlopen(req, timeout=40).read().decode("utf-8"))
+                  except Exception as e:
+                      print("   TradingView", mercado, "sin respuesta:", repr(e)[:120]); continue
+                  for fila in j.get("data") or []:
+                      close, cambio, cambio_abs = (fila.get("d") + [None, None, None])[:3]
+                      if close:
+                          print("   TradingView", mercado, fila)
+                          return {"valor": close, "anterior": close - cambio_abs if cambio_abs is not None else None,
+                                  "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+                  print("   TradingView", mercado, tickers, "vacío")
+              raise ValueError("TradingView no trajo el Merval")
           def reciente(m):
               # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
               try:
@@ -108,7 +159,8 @@ jobs:
                   return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
               except Exception:
                   return False
-          for nombre, fuente in [("TradingView", merval_tradingview), ("Rava", merval_rava), ("BYMA", merval_byma),
+          for nombre, fuente in [("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
+                                 ("TradingView 2", merval_tradingview2), ("BYMA", merval_byma),
                                  ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
                                  ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
               try:
