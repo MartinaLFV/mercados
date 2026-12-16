@@ -114,17 +114,18 @@ function widgetTradingView(grupos, titulo, subtitulo) {
   const nombres = JSON.stringify(grupos.map(g => g.titulo));
   return `<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8">
   <link rel="preconnect" href="https://s3.tradingview.com"><link rel="preconnect" href="https://www.tradingview-widget.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..800&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{height:100%;overflow:hidden}
-    body{display:flex;flex-direction:column;gap:1.4vh;padding:2.2vh 2.4vw 0;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;
+    body{display:flex;flex-direction:column;gap:1.4vh;padding:2.2vh 2.4vw 0;color:#fff;font-family:"Open Sans","Segoe UI",system-ui,sans-serif;
       background:radial-gradient(circle at 85% 0%,rgba(100,216,200,.18) 0,rgba(100,216,200,0) 45%),
                  radial-gradient(circle at 0% 100%,rgba(0,123,199,.22) 0,rgba(0,123,199,0) 50%),
                  linear-gradient(165deg,#101e37 0%,#0b1830 100%)}
     .top{display:flex;align-items:center;gap:1.6vw;flex:none}
     .logo{height:7.5vh;width:auto;flex:none}
     .sin{display:none}
-    h1{font-size:4.6vh;font-weight:600;letter-spacing:-.01em;line-height:1.05;white-space:nowrap}
+    h1{font-family:"Archivo","Segoe UI",sans-serif;font-size:4.6vh;font-weight:500;letter-spacing:-.01em;line-height:1.05;white-space:nowrap}
     .sub{display:flex;align-items:center;gap:.8vw;margin-top:.7vh;font-size:2.1vh;color:#b9c4d3;white-space:nowrap}
     .vivo{display:inline-flex;align-items:center;gap:.45vw;color:#8ce1d7;font-weight:600}
     .vivo::before{content:"";width:1vh;height:1vh;border-radius:50%;background:#8fdcaa;box-shadow:0 0 6px rgba(143,220,170,.8)}
@@ -134,7 +135,8 @@ function widgetTradingView(grupos, titulo, subtitulo) {
     .dots{display:flex;gap:.35vw}
     .dots i{width:.9vh;height:.9vh;border-radius:50%;background:rgba(140,225,215,.25);transition:background .4s}
     .dots i.on{background:#8ce1d7;box-shadow:0 0 6px rgba(140,225,215,.8)}
-    .clock{text-align:end}
+    .clock{text-align:end;font-family:"Archivo","Segoe UI",sans-serif}
+    .grupo,.ic .v,.ic .t{font-family:"Archivo","Segoe UI",sans-serif}
     .clock .h{font-size:4.6vh;font-weight:300;color:#8ce1d7;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 4px rgba(140,225,215,.5),0 0 14px rgba(140,225,215,.25)}
     .clock .h small{font-size:.4em;font-weight:600;color:#b9c4d3;margin-left:.3em;text-shadow:none}
     .clock .d{font-size:1.8vh;font-weight:600;color:#b9c4d3;margin-top:.6vh}
@@ -164,7 +166,7 @@ function widgetTradingView(grupos, titulo, subtitulo) {
     body:not(.pres){padding-bottom:2.4vh}
     .tick{flex:none;height:auto;min-height:0;transition:max-height .5s ease;margin:0 -2.4vw;display:flex;align-items:center;overflow:hidden;
       background:linear-gradient(90deg,rgba(140,225,215,.12),rgba(140,225,215,0) 28%),rgba(0,16,24,.78);box-shadow:inset 0 1px 0 rgba(140,225,215,.38)}
-    .tick .rot{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 1.6vw 0 2.4vw;font-size:1.9vh;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#002733;
+    .tick .rot{flex:none;width:12.8vw;align-self:stretch;display:flex;align-items:center;padding:0 0 0 2.4vw;font-family:"Archivo","Segoe UI",sans-serif;font-size:1.67vh;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#002733;
       background:linear-gradient(135deg,#8ce1d7,#64d8c8);box-shadow:6px 0 14px -4px rgba(140,225,215,.4)}
     .tick .cinta{flex:1;min-width:0;display:flex;align-items:center;padding:4px 0}
     .tick .cinta .tradingview-widget-container{width:100%;height:auto}
