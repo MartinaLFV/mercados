@@ -44,10 +44,14 @@ jobs:
               return {"valor": m.get("regularMarketPrice"), "anterior": m.get("chartPreviousClose") or m.get("previousClose"),
                       "fecha": datetime.datetime.fromtimestamp(m.get("regularMarketTime", 0), datetime.timezone.utc).isoformat()}
           def merval_byma():
+              """Datos abiertos de BYMA (público, sin clave). El S&P Merval (símbolo M) dejó de actualizarse el 16/10/2026;
+              el índice vigente es el MSCI Merval (símbolo MMSCI)."""
               req = urllib.request.Request("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price",
-                  data=json.dumps({"excludeZeroPxAndQty": False, "T2": True, "T1": False, "T0": False}).encode(),
+                  data=json.dumps({"Content-Type": "application/json"}).encode(),
                   headers={**UA, "Content-Type": "application/json", "Accept": "application/json, text/plain, */*",
-                           "Origin": "https://open.bymadata.com.ar", "Referer": "https://open.bymadata.com.ar/"})
+                           "Origin": "https://open.bymadata.com.ar", "Referer": "https://open.bymadata.com.ar/",
+                           "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty",
+                           "Accept-Language": "es-US,es-419;q=0.9,es;q=0.8,en;q=0.7", "Options": "renta-variable"})
               ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
               try:
                   j = json.loads(urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8"))
@@ -56,22 +60,15 @@ jobs:
               filas = j.get("data", j) if isinstance(j, dict) else j
               if isinstance(filas, dict):
                   filas = next((v for v in filas.values() if isinstance(v, list)), [filas])
-              def num(x, *claves):
-                  for c in claves:
-                      v = x.get(c)
-                      if isinstance(v, (int, float)) and v > 0: return v
-                  return None
+              print("   BYMA devolvió", len(filas), "índices:", [(x.get("symbol"), x.get("description"), x.get("price")) for x in filas][:40])
+              def es_msci(x):
+                  return str(x.get("symbol", "")).upper() == "MMSCI" or ("MSCI" in str(x.get("description", "")).upper() and "MERV" in str(x.get("description", "")).upper())
               for x in filas:
-                  textos = " ".join(str(v) for v in x.values() if isinstance(v, str)).upper()
-                  if "MERV" in textos:
-                      valor = num(x, "price", "lastPrice", "closingPrice", "last", "value", "indexValue", "trade")
-                      anterior = num(x, "previousClosingPrice", "previousClose", "previousClosePrice", "prevClose", "closePrevious")
-                      if valor:
-                          print("   BYMA fila:", x)
-                          return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
-              print("   BYMA devolvió", len(filas), "filas. Ejemplo:", filas[:2] if isinstance(filas, list) else filas)
-              print("   Símbolos:", [x.get("symbol") or x.get("description") for x in filas][:60] if isinstance(filas, list) else "")
-              raise ValueError("BYMA no trajo el Merval")
+                  if es_msci(x) and isinstance(x.get("price"), (int, float)) and x["price"] > 0:
+                      print("   BYMA fila:", x)
+                      return {"valor": x["price"], "anterior": x.get("previousClosingPrice"), "nombre": "MSCI Merval",
+                              "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              raise ValueError("BYMA no trajo el MSCI Merval")
           def merval_rava():
               """Lee la página del Merval en Rava (la referencia que pidieron) y toma el último valor y el cierre anterior."""
               req = urllib.request.Request("https://www.rava.com/perfil/MERVAL", headers={**UA, "Accept": "text/html", "Accept-Language": "es-AR,es;q=0.9"})
