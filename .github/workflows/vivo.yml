@@ -25,7 +25,8 @@ jobs:
       - name: Guardar datos de mercado de Argentina (Merval, riesgo país y dólares)
         run: |
           mkdir -p mercados
-          python3 - <<'PY'
+          # todo lo que imprime este paso queda también en mercados/diagnostico.txt (se puede abrir en el repositorio)
+          python3 -u - <<'PY' 2>&1 | tee mercados/diagnostico.txt
           import json, urllib.request, datetime
           UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
           def leer(url):
@@ -134,6 +135,24 @@ jobs:
                       return {"valor": float(ult[4]), "anterior": float(ant[4]), "fecha": ult[0] + "T20:00:00+00:00"}
                   print("   Stooq", simbolo, "respondió:", t[:120].replace("\n", " | "))
               raise ValueError("Stooq no trajo el Merval")
+          def merval_tradingview_busqueda():
+              """Busca en el mercado argentino de TradingView cualquier índice cuyo nombre o descripción diga MERVAL
+              (por si el símbolo cambió con el reescalado del 16/10/2026). Público, sin clave."""
+              cuerpo = {"filter": [{"left": "description", "operation": "match", "right": "Merval"}],
+                        "markets": ["argentina"], "columns": ["name", "description", "close", "change", "change_abs", "type"],
+                        "range": [0, 20]}
+              req = urllib.request.Request("https://scanner.tradingview.com/argentina/scan", data=json.dumps(cuerpo).encode(),
+                  headers={**UA, "Content-Type": "application/json"})
+              j = json.loads(urllib.request.urlopen(req, timeout=40).read().decode("utf-8"))
+              filas = j.get("data") or []
+              for fila in filas:
+                  print("   TradingView encontró:", fila.get("s"), fila.get("d"))
+              for fila in filas:
+                  nombre, desc, close, cambio, cambio_abs, tipo = (fila.get("d") + [None] * 6)[:6]
+                  if close and "MERVAL" in str(desc).upper() and "USD" not in str(desc).upper():
+                      return {"valor": close, "anterior": close - cambio_abs if cambio_abs is not None else None,
+                              "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat(), "simbolo": fila.get("s")}
+              raise ValueError(f"TradingView: {len(filas)} resultados, ninguno sirve")
           def merval_tradingview2():
               """Otras variantes del símbolo en el servicio de cotizaciones de TradingView."""
               for mercado, tickers in [("global", ["BCBA:IMV"]), ("argentina", ["BYMA:IMV", "BCBA:MERVAL"])]:
@@ -159,8 +178,8 @@ jobs:
                   return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
               except Exception:
                   return False
-          for nombre, fuente in [("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
-                                 ("TradingView 2", merval_tradingview2), ("BYMA", merval_byma),
+          for nombre, fuente in [("BYMA", merval_byma), ("TradingView búsqueda", merval_tradingview_busqueda), ("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
+                                 ("TradingView 2", merval_tradingview2),
                                  ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
                                  ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
               try:
