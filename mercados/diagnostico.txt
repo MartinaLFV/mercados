@@ -1,9 +1,8 @@
-   BYMA devolvió 0 filas. Ejemplo: []
-   Símbolos: []
-merval BYMA sin respuesta: ValueError('BYMA no trajo el Merval')
+   BYMA devolvió 0 índices: []
+merval BYMA sin respuesta: ValueError('BYMA no trajo el MSCI Merval')
 merval TradingView búsqueda sin respuesta: ValueError('TradingView: 0 resultados, ninguno sirve')
-   Google MERV:INDEXBA sin precio en la página ( 82418 caracteres )
-   Google IMV:BCBA sin precio en la página ( 82345 caracteres )
+   Google MERV:INDEXBA sin precio en la página ( 82738 caracteres )
+   Google IMV:BCBA sin precio en la página ( 1166901 caracteres )
 merval Google sin respuesta: ValueError('Google no trajo el Merval')
    Stooq ^mrv respondió: <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"></head><body><noscript>E
    Stooq ^merv respondió: <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"></head><body><noscript>E
