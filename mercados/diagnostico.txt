@@ -1,18 +1,6 @@
-   BYMA devolvió 0 índices: []
-merval BYMA sin respuesta: ValueError('BYMA no trajo el MSCI Merval')
-merval TradingView búsqueda sin respuesta: ValueError('TradingView: 0 resultados, ninguno sirve')
-   Google MERV:INDEXBA sin precio en la página ( 82738 caracteres )
-   Google IMV:BCBA sin precio en la página ( 1166901 caracteres )
-merval Google sin respuesta: ValueError('Google no trajo el Merval')
-   Stooq ^mrv respondió: <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"></head><body><noscript>E
-   Stooq ^merv respondió: <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"></head><body><noscript>E
-merval Stooq sin respuesta: ValueError('Stooq no trajo el Merval')
-   TradingView respondió: {'totalCount': 0, 'data': []}
-merval TradingView sin respuesta: ValueError('TradingView no trajo el Merval')
-   TradingView global ['BCBA:IMV'] vacío
-   TradingView argentina ['BYMA:IMV', 'BCBA:MERVAL'] vacío
-merval TradingView 2 sin respuesta: ValueError('TradingView no trajo el Merval')
-merval Yahoo descartado (sin valor o viejo): {'valor': 2848945.2, 'anterior': 2848945.2, 'fecha': '2026-10-16T20:24:03+00:00'}
-merval Yahoo 2 descartado (sin valor o viejo): {'valor': 2848945.2, 'anterior': 2848945.2, 'fecha': '2026-10-16T20:24:03+00:00'}
+merval Rava (navegador) sin respuesta: ValueError('el navegador no leyó el Merval (ver mercados/diagnostico_rava.txt)')
+   BYMA devolvió 2 índices: [('GMSCI', 'MSCI BYMA General', 87794.89), ('MMSCI', 'MSCI MERVAL', 91202.6)]
+   BYMA fila: {'date': '2026-12-16', 'symbol': 'MMSCI', 'country': 'Argentina', 'highestPrice': 89840.08, 'isRate': False, 'lowestPrice': 89435.96, 'highValue': 91202.6, 'description': 'MSCI MERVAL', 'variation': 0.022, 'minValue': 89435.96, 'trade': 89840.08, 'price': 91202.6, 'closingPrice': 0, 'previousClosingPrice': 89235.11}
+merval BYMA {'valor': 91202.6, 'anterior': 89235.11, 'nombre': 'MSCI Merval', 'fecha': '2026-12-16T13:42:28.740031+00:00'}
 riesgo país {'valor': 947, 'fecha': '2026-12-15'} {'valor': 971, 'fecha': '2026-12-14'}
 dólares {'oficial': 1650, 'blue': 1705, 'bolsa': 1672.6, 'contadoconliqui': 1759.9, 'mayorista': 1625, 'cripto': 1758.95, 'tarjeta': 2145}
