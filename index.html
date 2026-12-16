@@ -217,7 +217,7 @@ function widgetTradingView(grupos, titulo, subtitulo) {
           const rd=rg.valor!=null&&rg.anterior!=null?rg.valor-rg.anterior:null;
           const dolar=(t,k)=>{const d=D[k]||{};return caja(t,d.venta!=null?'$ '+nf(d.venta,2)+'<small>venta</small>':'s/d','Compra $ '+nf(d.compra,2),hora(d.fecha))};
           document.getElementById('ind').innerHTML=
-            caja('S&P Merval',nf(m.valor,0)+(m.valor!=null?'<small>pts</small>':''),mv==null?'':flecha(mv)+nf(Math.abs(mv),2)+'%</span> vs. cierre anterior',hora(m.fecha)||'Demora aprox. 20 min')+
+            caja(m.nombre||'MSCI Merval',nf(m.valor,0)+(m.valor!=null?'<small>pts</small>':''),mv==null?'':flecha(mv)+nf(Math.abs(mv),2)+'%</span> vs. cierre anterior',hora(m.fecha)||'Demora aprox. 20 min')+
             caja('Riesgo país',nf(rg.valor,0)+(rg.valor!=null?'<small>pb</small>':''),rd==null?'':flecha(rd,true)+nf(Math.abs(rd),0)+' pb</span> vs. día anterior',rg.fecha?'Dato al '+new Date(String(rg.fecha).slice(0,10)+'T12:00').toLocaleDateString('es-AR',{day:'numeric',month:'long'}):'')+
             dolar('Dólar oficial','oficial')+dolar('Dólar MEP','bolsa')+dolar('Dólar CCL','contadoconliqui')+dolar('Dólar blue','blue');
         }
