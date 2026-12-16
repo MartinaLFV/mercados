@@ -22,6 +22,49 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Leer el Merval desde la página de Rava (navegador, prueba)
+        continue-on-error: true      # si falla, la tarea sigue igual
+        run: |
+          mkdir -p mercados
+          pip install --quiet playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          python3 -u - <<'PY' 2>&1 | tee mercados/diagnostico_rava.txt
+          import json, re, datetime
+          from playwright.sync_api import sync_playwright
+          URL = "https://www.rava.com/perfil/MERVAL"
+          def num(s):   # "2.848.945,27" -> 2848945.27
+              return float(s.replace(".", "").replace(",", "."))
+          with sync_playwright() as p:
+              nav = p.chromium.launch()
+              pag = nav.new_page(viewport={"width": 1366, "height": 900}, locale="es-AR", timezone_id="America/Argentina/Buenos_Aires")
+              pag.goto(URL, wait_until="networkidle", timeout=90000)
+              pag.wait_for_timeout(4000)
+              import os
+              if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":   # captura solo al correrla a mano (no llenar el repositorio)
+                  pag.screenshot(path="mercados/rava.png")
+              texto = pag.inner_text("body")
+              nav.close()
+          i = texto.upper().find("MERVAL")
+          tramo = texto[i:i + 1500] if i >= 0 else texto[:1500]
+          print("Texto de la página cerca de MERVAL:\n" + tramo.replace("\n", " | ")[:1500])
+          numeros = re.findall(r"\d{1,3}(?:\.\d{3})+,\d{1,2}", tramo)
+          grandes = [n for n in numeros if num(n) > 100000]
+          var = re.search(r"(-?\d+,\d{1,2})\s*%", tramo)
+          ant = re.search(r"[Aa]nterior\D{0,40}(\d{1,3}(?:\.\d{3})+,\d{1,2})", tramo)
+          fechas = re.findall(r"\d{2}/\d{2}/\d{4}", tramo)
+          print("Números grandes:", grandes[:6], "| variación:", var.group(1) if var else None,
+                "| anterior:", ant.group(1) if ant else None, "| fechas:", fechas[:4])
+          if grandes:
+              valor = num(grandes[0])
+              anterior = num(ant.group(1)) if ant else (valor / (1 + num(var.group(1)) / 100) if var else None)
+              res = {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                     "fuente": "Rava (página)", "fechas_en_pagina": fechas[:4]}
+              json.dump(res, open("mercados/merval_navegador.json", "w", encoding="utf-8"), ensure_ascii=False)
+              print("Merval leído:", res)
+          else:
+              print("No encontré el valor en la página")
+          PY
+
       - name: Guardar datos de mercado de Argentina (Merval, riesgo país y dólares)
         run: |
           mkdir -p mercados
@@ -168,6 +211,15 @@ jobs:
                                   "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
                   print("   TradingView", mercado, tickers, "vacío")
               raise ValueError("TradingView no trajo el Merval")
+          def merval_navegador():
+              """Valor que leyó el paso anterior abriendo la página de Rava con un navegador."""
+              import os
+              if not os.path.exists("mercados/merval_navegador.json"):
+                  raise ValueError("el navegador no leyó el Merval (ver mercados/diagnostico_rava.txt)")
+              m = json.load(open("mercados/merval_navegador.json", encoding="utf-8"))
+              os.remove("mercados/merval_navegador.json")
+              m["nombre"] = "Merval"
+              return m
           def reciente(m):
               # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
               try:
@@ -175,7 +227,7 @@ jobs:
                   return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
               except Exception:
                   return False
-          for nombre, fuente in [("BYMA", merval_byma), ("TradingView búsqueda", merval_tradingview_busqueda), ("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
+          for nombre, fuente in [("Rava (navegador)", merval_navegador), ("BYMA", merval_byma), ("TradingView búsqueda", merval_tradingview_busqueda), ("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
                                  ("TradingView 2", merval_tradingview2),
                                  ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
                                  ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
