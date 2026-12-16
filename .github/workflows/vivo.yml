@@ -86,9 +86,21 @@ jobs:
               if valor and not anterior and var is not None:
                   anterior = valor / (1 + var / 100)
               if not valor:
-                  i = t.find("ultimo"); print("   Rava:", len(t), "caracteres; cerca de 'ultimo':", t[max(0, i - 200): i + 300] if i >= 0 else t[:400])
+                  i = t.find("MERVAL"); print("   Rava:", len(t), "caracteres; sin el dato en la página (lo carga después).")
                   raise ValueError("Rava no trajo el Merval")
               return {"valor": valor, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          def merval_tradingview():
+              """Servicio de cotizaciones de TradingView (el mismo de los gráficos de arriba): S&P Merval = BCBA:IMV."""
+              cuerpo = {"symbols": {"tickers": ["BCBA:IMV"], "query": {"types": []}}, "columns": ["close", "change", "change_abs"]}
+              req = urllib.request.Request("https://scanner.tradingview.com/argentina/scan", data=json.dumps(cuerpo).encode(),
+                  headers={**UA, "Content-Type": "application/json", "Origin": "https://www.tradingview.com", "Referer": "https://www.tradingview.com/"})
+              j = json.loads(urllib.request.urlopen(req, timeout=40).read().decode("utf-8"))
+              filas = j.get("data") or []
+              if not filas:
+                  print("   TradingView respondió:", str(j)[:300]); raise ValueError("TradingView no trajo el Merval")
+              close, cambio, cambio_abs = (filas[0].get("d") + [None, None, None])[:3]
+              anterior = close - cambio_abs if close is not None and cambio_abs is not None else None
+              return {"valor": close, "anterior": anterior, "fecha": datetime.datetime.now(datetime.timezone.utc).isoformat()}
           def reciente(m):
               # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
               try:
@@ -96,7 +108,7 @@ jobs:
                   return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
               except Exception:
                   return False
-          for nombre, fuente in [("Rava", merval_rava), ("BYMA", merval_byma),
+          for nombre, fuente in [("TradingView", merval_tradingview), ("Rava", merval_rava), ("BYMA", merval_byma),
                                  ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
                                  ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
               try:
@@ -197,4 +209,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add noticias mercados
-          git diff --cached --quiet || (git commit -m "Actualiza noticias y mercados" && git pull --rebase && git push)
+          git diff --cached --quiet || (git commit -m "Actualiza noticias y mercados" && git pull --rebase -X theirs && git push)
