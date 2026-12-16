@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Leer el Merval desde la página de Rava (navegador, prueba)
+      - name: Leer el Merval desde la página de Rava (navegador, respaldo de BYMA)
         continue-on-error: true      # si falla, la tarea sigue igual
         run: |
           mkdir -p mercados
@@ -48,9 +48,9 @@ jobs:
           tramo = texto[i:i + 1500] if i >= 0 else texto[:1500]
           print("Texto de la página cerca de MERVAL:\n" + tramo.replace("\n", " | ")[:1500])
           numeros = re.findall(r"\d{1,3}(?:\.\d{3})+,\d{1,2}", tramo)
-          grandes = [n for n in numeros if num(n) > 100000]
+          grandes = [n for n in numeros if num(n) > 1000]
           var = re.search(r"(-?\d+,\d{1,2})\s*%", tramo)
-          ant = re.search(r"[Aa]nterior\D{0,40}(\d{1,3}(?:\.\d{3})+,\d{1,2})", tramo)
+          ant = re.search(r"(?i:anterior)\D{0,40}(\d{1,3}(?:\.\d{3})+,\d{1,2})", tramo)
           fechas = re.findall(r"\d{2}/\d{2}/\d{4}", tramo)
           print("Números grandes:", grandes[:6], "| variación:", var.group(1) if var else None,
                 "| anterior:", ant.group(1) if ant else None, "| fechas:", fechas[:4])
@@ -217,8 +217,7 @@ jobs:
               if not os.path.exists("mercados/merval_navegador.json"):
                   raise ValueError("el navegador no leyó el Merval (ver mercados/diagnostico_rava.txt)")
               m = json.load(open("mercados/merval_navegador.json", encoding="utf-8"))
-              os.remove("mercados/merval_navegador.json")
-              m["nombre"] = "Merval"
+              m["nombre"] = "MSCI Merval"
               return m
           def reciente(m):
               # descarta datos viejos (Yahoo dejó de actualizar el Merval): solo sirve si es de los últimos 4 días
@@ -227,7 +226,7 @@ jobs:
                   return (datetime.datetime.now(datetime.timezone.utc) - f).days <= 4
               except Exception:
                   return False
-          for nombre, fuente in [("Rava (navegador)", merval_navegador), ("BYMA", merval_byma), ("TradingView búsqueda", merval_tradingview_busqueda), ("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
+          for nombre, fuente in [("BYMA", merval_byma), ("Rava (navegador)", merval_navegador), ("TradingView búsqueda", merval_tradingview_busqueda), ("Google", merval_google), ("Stooq", merval_stooq), ("TradingView", merval_tradingview),
                                  ("TradingView 2", merval_tradingview2),
                                  ("Yahoo", lambda: merval_yahoo("query1.finance.yahoo.com")),
                                  ("Yahoo 2", lambda: merval_yahoo("query2.finance.yahoo.com"))]:
@@ -328,5 +327,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f mercados/merval_navegador.json
           git add noticias mercados
           git diff --cached --quiet || (git commit -m "Actualiza noticias y mercados" && git pull --rebase -X theirs && git push)
