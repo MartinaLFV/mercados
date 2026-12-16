@@ -5,7 +5,8 @@ name: Actualizar noticias y mercados
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # cada 10 minutos, en minutos poco congestionados (GitHub posterga las tareas de los minutos redondos)
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
 
 permissions:
