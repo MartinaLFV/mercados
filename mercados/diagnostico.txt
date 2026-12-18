@@ -1,5 +1,5 @@
    BYMA devolvió 2 índices: [('GMSCI', 'MSCI BYMA General', 88054.85), ('MMSCI', 'MSCI MERVAL', 91019.3)]
-   BYMA fila: {'date': '2026-12-17', 'symbol': 'MMSCI', 'country': 'Argentina', 'highestPrice': 88378.92, 'isRate': False, 'lowestPrice': 87258.28, 'highValue': 92128.78, 'description': 'MSCI MERVAL', 'variation': 0.0357, 'minValue': 87258.28, 'trade': 87258.28, 'price': 91019.3, 'closingPrice': 91019.3, 'previousClosingPrice': 87879.98}
-merval BYMA {'valor': 91019.3, 'anterior': 87879.98, 'nombre': 'MSCI Merval', 'fecha': '2026-12-18T02:45:57.185570+00:00'}
+   BYMA fila: {'quantityOffer': 0, 'symbol': 'MMSCI', 'country': 'Argentina', 'highestPrice': 92128.78, 'isRate': False, 'lowestPrice': 87258.28, 'offerPrice': 0, 'highValue': 92128.78, 'vwap': 0, 'description': 'MSCI MERVAL', 'bidPrice': 0, 'variation': 0.0357, 'openingPrice': 0, 'sourceCode': 'EQUITY_INCOME', 'minValue': 87258.28, 'trade': 0, 'price': 91019.3, 'closingPrice': 91019.3, 'previousClosingPrice': 87879.98, 'quantityBid': 0}
+merval BYMA {'valor': 91019.3, 'anterior': 87879.98, 'nombre': 'MSCI Merval', 'fecha': '2026-12-18T08:55:28.397644+00:00'}
 riesgo país {'valor': 816, 'fecha': '2026-12-17'} {'valor': 877, 'fecha': '2026-12-16'}
 dólares {'oficial': 1645, 'blue': 1695, 'bolsa': 1678.5, 'contadoconliqui': 1746.7, 'mayorista': 1619, 'cripto': 1740.06, 'tarjeta': 2138.5}
