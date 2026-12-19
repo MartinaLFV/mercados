@@ -1,4 +1,5 @@
-merval BYMA sin respuesta: URLError(TimeoutError('timed out'))
-merval Rava (navegador) {'valor': 93080.29, 'anterior': 91019.3, 'fecha': '2026-12-19T18:57:23.691176+00:00', 'fuente': 'Rava (página)', 'fechas_en_pagina': ['17/12/2026', '16/12/2026', '15/12/2026', '14/12/2026'], 'nombre': 'MSCI Merval'}
+   BYMA devolvió 2 índices: [('GMSCI', 'MSCI BYMA General', 89686.05), ('MMSCI', 'MSCI MERVAL', 93080.29)]
+   BYMA fila: {'quantityOffer': 0, 'symbol': 'MMSCI', 'country': 'Argentina', 'highestPrice': 93694.8, 'isRate': False, 'lowestPrice': 90992.6, 'offerPrice': 0, 'highValue': 93694.8, 'vwap': 0, 'description': 'MSCI MERVAL', 'bidPrice': 0, 'variation': 0.0226, 'openingPrice': 0, 'sourceCode': 'EQUITY_INCOME', 'minValue': 90992.6, 'trade': 0, 'price': 93080.29, 'closingPrice': 93080.29, 'previousClosingPrice': 91019.3, 'quantityBid': 0}
+merval BYMA {'valor': 93080.29, 'anterior': 91019.3, 'nombre': 'MSCI Merval', 'fecha': '2026-12-19T21:59:49.271047+00:00'}
 riesgo país {'valor': 805, 'fecha': '2026-12-18'} {'valor': 816, 'fecha': '2026-12-17'}
-dólares {'oficial': 1650, 'blue': 1690, 'bolsa': 1661.3, 'contadoconliqui': 1748.2, 'mayorista': 1625, 'cripto': 1745.74, 'tarjeta': 2145}
+dólares {'oficial': 1650, 'blue': 1690, 'bolsa': 1661.3, 'contadoconliqui': 1748.2, 'mayorista': 1625, 'cripto': 1747.91, 'tarjeta': 2145}
