@@ -38,13 +38,13 @@
  },
  "merval": {
   "anterior": 95132.42,
-  "fecha": "2026-12-25T00:54:14.597623+00:00",
+  "fecha": "2026-12-25T07:08:36.237021+00:00",
   "nombre": "MSCI Merval",
   "valor": 95298.62
  },
  "riesgo": {
-  "anterior": 793,
-  "fecha": "2026-12-23",
-  "valor": 792
+  "anterior": 792,
+  "fecha": "2026-12-24",
+  "valor": 791
  }
 }
