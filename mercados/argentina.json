@@ -37,21 +37,14 @@
   }
  },
  "merval": {
-  "anterior": 95132.4,
-  "fecha": "2026-12-26T00:19:00.104856+00:00",
-  "fechas_en_pagina": [
-   "21/12/2026",
-   "17/12/2026",
-   "16/12/2026",
-   "15/12/2026"
-  ],
-  "fuente": "Rava (página)",
+  "anterior": 95132.42,
+  "fecha": "2026-12-26T06:19:41.045618+00:00",
   "nombre": "MSCI Merval",
   "valor": 95298.62
  },
  "riesgo": {
-  "anterior": 792,
-  "fecha": "2026-12-24",
+  "anterior": 791,
+  "fecha": "2026-12-25",
   "valor": 791
  }
 }
