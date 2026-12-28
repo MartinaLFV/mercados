@@ -1,46 +1,46 @@
 {
  "dolares": {
   "blue": {
-   "compra": 1685,
-   "fecha": "2026-12-28T00:15:00.000Z",
-   "venta": 1705
+   "compra": 1700,
+   "fecha": "2026-12-28T21:03:00.000Z",
+   "venta": 1720
   },
   "bolsa": {
-   "compra": 1664.79,
-   "fecha": "2026-12-25T19:55:00.000Z",
-   "venta": 1664.79
+   "compra": 1646.2,
+   "fecha": "2026-12-28T21:03:00.000Z",
+   "venta": 1652
   },
   "contadoconliqui": {
-   "compra": 1748.8,
-   "fecha": "2026-12-28T00:15:00.000Z",
-   "venta": 1751.3
+   "compra": 1742.4,
+   "fecha": "2026-12-28T21:03:00.000Z",
+   "venta": 1743.5
   },
   "cripto": {
-   "compra": 1744.32,
-   "fecha": "2026-12-28T00:15:00.000Z",
-   "venta": 1749.86
+   "compra": 1746.31,
+   "fecha": "2026-12-28T21:03:00.000Z",
+   "venta": 1750.9
   },
   "mayorista": {
-   "compra": 1620,
-   "fecha": "2026-12-23T15:24:00.000Z",
-   "venta": 1629
+   "compra": 1621,
+   "fecha": "2026-12-28T18:17:00.000Z",
+   "venta": 1630
   },
   "oficial": {
    "compra": 1605,
-   "fecha": "2026-12-24T18:55:00.000Z",
+   "fecha": "2026-12-28T21:05:00.000Z",
    "venta": 1655
   },
   "tarjeta": {
    "compra": 2086.5,
-   "fecha": "2026-12-24T18:55:00.000Z",
+   "fecha": "2026-12-28T21:05:00.000Z",
    "venta": 2151.5
   }
  },
  "merval": {
-  "anterior": 95132.42,
-  "fecha": "2026-12-28T11:11:22.226892+00:00",
+  "anterior": 95298.62,
+  "fecha": "2026-12-28T21:32:27.332692+00:00",
   "nombre": "MSCI Merval",
-  "valor": 95298.62
+  "valor": 93338.18
  },
  "riesgo": {
   "anterior": 791,
