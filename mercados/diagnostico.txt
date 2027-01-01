@@ -1,5 +1,5 @@
    BYMA devolvió 0 índices: []
 merval BYMA sin respuesta: ValueError('BYMA no trajo el MSCI Merval')
-merval Rava (navegador) {'valor': 93934.18, 'anterior': 93019.1, 'fecha': '2027-01-01T04:09:13.209662+00:00', 'fuente': 'Rava (página)', 'fechas_en_pagina': ['29/12/2026', '28/12/2026', '21/12/2026', '17/12/2026'], 'nombre': 'MSCI Merval'}
+merval Rava (navegador) {'valor': 93934.18, 'anterior': 93019.1, 'fecha': '2027-01-01T12:50:35.145602+00:00', 'fuente': 'Rava (página)', 'fechas_en_pagina': ['29/12/2026', '28/12/2026', '21/12/2026', '17/12/2026'], 'nombre': 'MSCI Merval'}
 riesgo país {'valor': 801, 'fecha': '2026-12-31'} {'valor': 801, 'fecha': '2026-12-30'}
-dólares {'oficial': 1655, 'blue': 1715, 'bolsa': 1667.5, 'contadoconliqui': 1750.6, 'mayorista': 1630, 'cripto': 1768.75, 'tarjeta': 2151.5}
+dólares {'oficial': 1655, 'blue': 1715, 'bolsa': 1667.5, 'contadoconliqui': 1750.6, 'mayorista': 1630, 'cripto': 1768.19, 'tarjeta': 2151.5}
